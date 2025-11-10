@@ -43,7 +43,7 @@ module fifo_flush (
   
   assign fifo_full_o       = full;
   assign fifo_empty_o      = empty;
-  assign fifo_data_avail_o = fifo_flush_i ? flush_d : (usedw >= 8);
+  assign fifo_data_avail_o = (usedw >= 7) ? 1 : (fifo_flush_i) ? flush_d : 0;
   assign fifo_flush_done_o = fifo_data_avail_o & fifo_rd_valid_i & fifo_flush_i;
   assign fifo_rd_data_o    = rd_data;
   
@@ -216,9 +216,9 @@ module fifo_flush (
       else if (fifo_wr_valid_i & ~full)
         usedw <= usedw + 1;
 	  else if (fifo_rd_valid_i & ~empty & ~fifo_flush_i & ~fifo_wr_valid_i)
-        usedw <= usedw - 8;
+        usedw <= (usedw != 7) ? usedw - 8 : usedw - 7;
       else if (fifo_rd_valid_i & fifo_flush_i & (row_align_detect))
-		usedw <= usedw - 8;
+		usedw <= (usedw != 7) ? usedw - 8 : usedw - 7;
 	//else if (fifo_rd_valid_i & fifo_flush_i & (~row_align_detect))
 	//	usedw <= usedw - usedw_at_flush;
       else 
