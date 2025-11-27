@@ -44,7 +44,7 @@ module fifo_flush (
   assign fifo_full_o       = full;
   assign fifo_empty_o      = empty;
   assign fifo_data_avail_o = (usedw >= 7) ? 1 : (fifo_flush_i) ? flush_d : 0;
-  assign fifo_flush_done_o = fifo_data_avail_o & fifo_rd_valid_i & fifo_flush_i;
+  assign fifo_flush_done_o = fifo_wr_valid_i ? fifo_data_avail_o & fifo_rd_valid_i & fifo_flush_i : fifo_data_avail_o & fifo_rd_valid_i & fifo_flush_i & (usedw <= 8);
   assign fifo_rd_data_o    = rd_data;
   
   assign fifo_flush_i_fedge =  flush_d & (~fifo_flush_i);
@@ -52,6 +52,8 @@ module fifo_flush (
   assign usedw_at_flush     = (fifo_flush_i_redge) ? usedw : usedw_snapshot;
   assign row_align_detect   = (usedw_at_flush == 7 | usedw_at_flush == 8 | usedw_at_flush == 15 | usedw_at_flush == 16 | usedw_at_flush == 23 | usedw_at_flush == 24 | usedw_at_flush == 31);
   assign row_count          =  col_count[4:3];
+  // rd_count == col_count[4:3] means that rd_count has incremented upto the last write count, so should stop.
+  //                           Set condition                                   Reset condition                                       Retention of previous.
   assign singular_flush     = (fifo_flush_i_redge & (~fifo_wr_valid_i)) ? 1 : (fifo_wr_valid_i | (rd_count == col_count[4:3])) ? 0 : singular_flush_r;
   
   always @ (posedge clk or posedge reset) begin 
@@ -138,7 +140,7 @@ module fifo_flush (
     end 
   end 
   
-  always_comb begin 
+  always @ * begin 
     if (reset) begin 
       rd_data  = 32'd0;
     end else begin 
@@ -162,7 +164,7 @@ module fifo_flush (
     end 
   end 
   
-  always_comb begin 
+  always @ * begin 
     if (reset) begin 
       full             = 0;
       empty            = 1;
@@ -219,12 +221,17 @@ module fifo_flush (
         usedw <= (usedw != 7) ? usedw - 8 : usedw - 7;
       else if (fifo_rd_valid_i & fifo_flush_i & (row_align_detect))
 		usedw <= (usedw != 7) ? usedw - 8 : usedw - 7;
+      else if (fifo_rd_valid_i & fifo_flush_i & usedw > 7 & (~row_align_detect) & (~empty))
+        usedw <= usedw - {2'b0, usedw[2:0]};
+      else if (fifo_rd_valid_i & fifo_flush_i & usedw < 7 & (~empty))
+    //  usedw <= usedw - usedw[2:0];
+        usedw <= 0;
 	//else if (fifo_rd_valid_i & fifo_flush_i & (~row_align_detect))
 	//	usedw <= usedw - usedw_at_flush;
       else 
         usedw <= usedw;
       // separate IF   
-      if ((fifo_rd_valid_i | singular_flush)  & (~empty))
+      if ((fifo_rd_valid_i | (singular_flush & fifo_rd_valid_i))  & (~empty))
         rd_count   <= (&rd_count) ? 0: rd_count + 1;
       else 
         rd_count   <= rd_count;
