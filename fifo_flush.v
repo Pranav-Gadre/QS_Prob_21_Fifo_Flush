@@ -148,14 +148,22 @@ module fifo_flush (
       // This works if flush is HIGH only for 1 cycle.
       if (fifo_flush_i & (~row_align_detect))  
         case(flush_cnt[2:0]) 
-        3'b000 : rd_data = {C, C, C, C, C, C, C, flush_data[3:0]};
-        3'b001 : rd_data = {C, C, C, C, C, C, flush_data[7:0]};
-        3'b010 : rd_data = {C, C, C, C, C, flush_data[11:0]};
-        3'b011 : rd_data = {C, C, C, C, flush_data[15:0]};
-        3'b100 : rd_data = {C, C, C, flush_data[19:0]};
-        3'b101 : rd_data = {C, C, flush_data[23:0]};
-        3'b110 : rd_data = {C, flush_data[27:0]}; 
-        3'b111 : rd_data =  flush_data[31:0];
+    //  3'b000 : rd_data = {C, C, C, C, C, C, C, flush_data[3:0]};
+    //  3'b001 : rd_data = {C, C, C, C, C, C, flush_data[7:0]};
+    //  3'b010 : rd_data = {C, C, C, C, C, flush_data[11:0]};
+    //  3'b011 : rd_data = {C, C, C, C, flush_data[15:0]};
+    //  3'b100 : rd_data = {C, C, C, flush_data[19:0]};
+    //  3'b101 : rd_data = {C, C, flush_data[23:0]};
+    //  3'b110 : rd_data = {C, flush_data[27:0]}; 
+    //  3'b111 : rd_data =  flush_data[31:0];
+        3'b001 : rd_data = {C, C, C, C, C, C, C, flush_data[3:0]};
+        3'b010 : rd_data = {C, C, C, C, C, C, flush_data[7:0]};
+        3'b011 : rd_data = {C, C, C, C, C, flush_data[11:0]};
+        3'b100 : rd_data = {C, C, C, C, flush_data[15:0]};
+        3'b101 : rd_data = {C, C, C, flush_data[19:0]};
+        3'b110 : rd_data = {C, C, flush_data[23:0]};
+        3'b111 : rd_data = {C, flush_data[27:0]}; 
+        3'b000 : rd_data =  flush_data[31:0];
         endcase
 	  else if (fifo_rd_valid_i | singular_flush)
         rd_data = mem[rd_count];
