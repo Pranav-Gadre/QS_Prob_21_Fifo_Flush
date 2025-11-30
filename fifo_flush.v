@@ -149,22 +149,22 @@ module fifo_flush (
       // This works if flush is HIGH only for 1 cycle.
       if (fifo_flush_i & (~row_align_detect))  
         case(flush_cnt[2:0]) 
-    //  3'b000 : rd_data = {C, C, C, C, C, C, C, flush_data[3:0]};
-    //  3'b001 : rd_data = {C, C, C, C, C, C, flush_data[7:0]};
-    //  3'b010 : rd_data = {C, C, C, C, C, flush_data[11:0]};
-    //  3'b011 : rd_data = {C, C, C, C, flush_data[15:0]};
-    //  3'b100 : rd_data = {C, C, C, flush_data[19:0]};
-    //  3'b101 : rd_data = {C, C, flush_data[23:0]};
-    //  3'b110 : rd_data = {C, flush_data[27:0]}; 
-    //  3'b111 : rd_data =  flush_data[31:0];
-        3'b001 : rd_data = {C, C, C, C, C, C, C, flush_data[3:0]};
-        3'b010 : rd_data = {C, C, C, C, C, C, flush_data[7:0]};
-        3'b011 : rd_data = {C, C, C, C, C, flush_data[11:0]};
-        3'b100 : rd_data = {C, C, C, C, flush_data[15:0]};
-        3'b101 : rd_data = {C, C, C, flush_data[19:0]};
-        3'b110 : rd_data = {C, C, flush_data[23:0]};
-        3'b111 : rd_data = {C, flush_data[27:0]}; 
-        3'b000 : rd_data =  flush_data[31:0];
+        3'b000 : rd_data = {C, C, C, C, C, C, C, flush_data[3:0]};
+        3'b001 : rd_data = {C, C, C, C, C, C, flush_data[7:0]};
+        3'b010 : rd_data = {C, C, C, C, C, flush_data[11:0]};
+        3'b011 : rd_data = {C, C, C, C, flush_data[15:0]};
+        3'b100 : rd_data = {C, C, C, flush_data[19:0]};
+        3'b101 : rd_data = {C, C, flush_data[23:0]};
+        3'b110 : rd_data = {C, flush_data[27:0]}; 
+        3'b111 : rd_data =  flush_data[31:0];
+    //  3'b001 : rd_data = {C, C, C, C, C, C, C, flush_data[3:0]};
+    //  3'b010 : rd_data = {C, C, C, C, C, C, flush_data[7:0]};
+    //  3'b011 : rd_data = {C, C, C, C, C, flush_data[11:0]};
+    //  3'b100 : rd_data = {C, C, C, C, flush_data[15:0]};
+    //  3'b101 : rd_data = {C, C, C, flush_data[19:0]};
+    //  3'b110 : rd_data = {C, C, flush_data[23:0]};
+    //  3'b111 : rd_data = {C, flush_data[27:0]}; 
+    //  3'b000 : rd_data =  flush_data[31:0];
         endcase
 	  else if (fifo_rd_valid_i | singular_flush)
         rd_data = mem[rd_count];
@@ -211,12 +211,10 @@ module fifo_flush (
       usedw_snapshot <= (fifo_flush_i_redge) ? usedw : usedw_snapshot;
       // This may not work as the col_count goes to next row.
       if (fifo_flush_i_redge) 
-	    if (col_count == 7)
-		  flush_cnt <= col_count - 1 - flush_cnt;
-		else if (col_count == 8)
-		  flush_cnt <= col_count - 2 - flush_cnt;
+	    if (col_count[4:3] == flush_cnt[4:3])
+		  flush_cnt <= col_count - flush_cnt;
 		else 
-          flush_cnt <= col_count - flush_cnt;
+          flush_cnt <= {flush_cnt[4:3], 3'b111} - 5'b1 - flush_cnt;
       else
         flush_cnt <= flush_cnt;
       // separate IF   
